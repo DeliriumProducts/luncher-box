@@ -47,6 +47,7 @@ jobs:
           docker run --rm --network host --read-only --tmpfs /tmp \
             --cap-drop ALL --security-opt no-new-privileges \
             -e REDIS_HOST=127.0.0.1 -e REDIS_PASSWORD=smoke-test-only-password \
+            -e SESSION_SECRET=smoke-test-only-secret -e INITIAL_ADMIN_PASS=smoke-test-only-password1 \
             "ghcr.io/deliriumproducts/luncher-box-backend:${GITHUB_SHA}" \
             node -r ts-node/register/transpile-only test/redis-auth-smoke.cjs
       - name: Verify frontend HTTP

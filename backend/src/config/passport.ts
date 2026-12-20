@@ -3,6 +3,7 @@ import { Strategy as LocalStrategy } from 'passport-local';
 import { getRepository } from 'typeorm';
 import { User } from '../entities/';
 import { QueryResponse } from '../types/';
+import { DEFAULT_ADMIN_PASS, ENV } from './env';
 
 export const initPassport = () => {
   const userRepository = getRepository(User);
@@ -14,6 +15,17 @@ export const initPassport = () => {
    * @param done
    */
   const authenticateUser = async (email: string, password: string, done: any) => {
+    /**
+     * Only accept plain strings, and never the default password from the public repo
+     */
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      (ENV === 'production' && password === DEFAULT_ADMIN_PASS)
+    ) {
+      return done(null, false);
+    }
+
     const user: QueryResponse<User> = await userRepository.findOne({ where: { email } });
 
     if (!user || !user.isVerified || !(await user.validatePassword(password))) {

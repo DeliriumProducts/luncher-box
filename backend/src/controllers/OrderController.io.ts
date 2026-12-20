@@ -212,11 +212,24 @@ export class OrderController {
    */
   @OnMessage('place-order')
   async place(@SocketId() socketId: string, @MessageBody() orderJSON: Order) {
-    let [order, orderErr] = await this.transformAndValidateOrder(orderJSON);
+    const { table: tableJSON, products: productsJSON, comment } = orderJSON || ({} as Order);
+    let [order, orderErr] = await this.transformAndValidateOrder({
+      table: tableJSON,
+      products: productsJSON,
+      comment
+    });
     let syncedProducts: QueryResponse<Product[]> = [];
     let table: QueryResponse<Table>;
 
-    if (!order.products) {
+    /**
+     * Anyone can place an order, so only let plain values reach the queries below
+     */
+    const isPlain = (v: any) => typeof v === 'string' || typeof v === 'number';
+
+    if (
+      !Array.isArray(order.products) ||
+      !order.products.every((p: any) => p && isPlain(p.id) && Number.isInteger(Number(p.quantity)))
+    ) {
       orderErr.push('products not found');
     } else {
       /**
@@ -234,7 +247,7 @@ export class OrderController {
       }
     }
 
-    if (!order.table) {
+    if (!order.table || typeof order.table.name !== 'string') {
       orderErr.push('table not found');
     } else {
       /**
@@ -309,6 +322,10 @@ export class OrderController {
    */
   @OnMessage('update-customerId')
   async updateCustomerId(@SocketId() customerId: string, @MessageBody() orderIds: string[]) {
+    if (!Array.isArray(orderIds) || !orderIds.every(id => typeof id === 'string')) {
+      return;
+    }
+
     const orders = await this.orderRepository.find({
       where: {
         id: In(orderIds)
