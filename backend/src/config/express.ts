@@ -30,6 +30,12 @@ if (ENV !== 'test') {
 const app: Application = express();
 
 /**
+ * TLS ends at the reverse proxy, which secure cookies need to know about
+ */
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+/**
  * Configure express app
  */
 app.use(
@@ -55,6 +61,9 @@ app.use(
     saveUninitialized: false,
     cookie: {
       domain: COOKIE_URL,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: FRONTEND_URL.startsWith('https://'),
       maxAge: 60 * 60 * 24 * 1000
     }
   })

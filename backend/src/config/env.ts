@@ -57,7 +57,21 @@ export const VERIFIER_EMAIL = process.env.VERIFIER_EMAIL || 'example-reciever@ma
 /**
  * Initial Admin default password
  */
-export const INITIAL_ADMIN_PASS = process.env.INITIAL_ADMIN_PASS || 'FAKEpassword123';
+export const DEFAULT_ADMIN_PASS = 'FAKEpassword123';
+export const INITIAL_ADMIN_PASS = process.env.INITIAL_ADMIN_PASS || DEFAULT_ADMIN_PASS;
+
+/**
+ * The fallbacks above are public, so never run in production with them
+ */
+if (ENV === 'production') {
+  if (!process.env.SESSION_SECRET || SESSION_SECRET === 'example-secret') {
+    throw new Error('SESSION_SECRET must be set in production');
+  }
+
+  if (INITIAL_ADMIN_PASS === DEFAULT_ADMIN_PASS) {
+    throw new Error('INITIAL_ADMIN_PASS must be set in production');
+  }
+}
 
 /**
  * Frontend url

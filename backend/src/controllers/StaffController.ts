@@ -164,18 +164,28 @@ export class StaffController {
    * @param userJSON
    */
   @Post('/auth/register')
-  async register(@Body() userJSON: User, @Req() req: Request) {
+  async register(@Body() body: User, @Req() req: Request) {
+    /**
+     * Copy only the expected fields, so nothing else (id, isVerified, __proto__) can get through.
+     * Ensure nobody can make themself an admin or any other role
+     */
+    const userJSON = {
+      name: body.name,
+      email: body.email,
+      password: body.password,
+      role: 'Waiter' as Role
+    };
+
+    if ([userJSON.name, userJSON.email, userJSON.password].some(v => typeof v !== 'string')) {
+      throw new UserNotValidError(['name, email and password must be text']);
+    }
+
     /**
      * Check if there is a user already registered with the given email
      */
     if (await this.userRepository.findOne({ where: { email: userJSON.email } })) {
       throw new DuplicateUserError();
     }
-
-    /**
-     * Ensure nobody can make themself an admin or any other role
-     */
-    userJSON.role = 'Waiter';
 
     // @ts-ignore
     // tslint:disable-next-line
@@ -238,7 +248,9 @@ Please verify ${user.name}'s account (email: ${
   @Get('/auth/logout')
   async logout(@Req() req: Request) {
     if (req.user) {
-      req.logout();
+      await new Promise<void>((resolve, reject) =>
+        (req as any).logout((error?: Error) => (error ? reject(error) : resolve()))
+      );
       return 'User logged out!';
     }
 

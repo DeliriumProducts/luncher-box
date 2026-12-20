@@ -20,7 +20,8 @@ io.adapter(
     host: REDIS_HOST,
     port: REDIS_PORT,
     password: REDIS_PASSWORD
-  })
+    // The type definitions don't know about redis client options
+  } as any)
 );
 
 export { io, server };
